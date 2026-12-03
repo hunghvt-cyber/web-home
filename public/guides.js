@@ -22,9 +22,10 @@
   }
   async function load() {const r = await api('/api/guides?slug=' + encodeURIComponent(slug)); current = r.guide; revision = r.revision; editable = r.editable !== false; render(current); $('guide-message').textContent = r.warning || '';}
   $('guide-edit').addEventListener('click', () => {
-    if (!window.PortalAccount.state.authenticated) {window.PortalAccount.login(); return;}
+    if (!window.PortalAccount.state.authenticated) {$('guide-lock').hidden=false;$('guide-lock').scrollIntoView({behavior:'smooth'});$('guide-password').focus();return;}
     if (!current || !editable) {$('guide-message').textContent = 'Chưa kết nối được kho hướng dẫn để chỉnh sửa. Nội dung vẫn đọc được.'; return;} if (!$('guide-editor').hidden && dirty) return; fill(); $('guide-editor').hidden = false; $('guide-editor').scrollIntoView({behavior:'smooth'});
   });
+  $('guide-login').addEventListener('submit',async event=>{event.preventDefault();const button=event.currentTarget.querySelector('button');button.disabled=true;$('guide-login-message').textContent='Đang xác thực…';try{await window.PortalAccount.api('/api/auth',{action:'login',password:$('guide-password').value});event.currentTarget.reset();window.location.reload();}catch(error){$('guide-login-message').textContent=error.message||'Chưa thể mở khóa. Vui lòng thử lại.';$('guide-password').focus();$('guide-password').select();}finally{button.disabled=false;}});
   $('guide-cancel').addEventListener('click', () => {if(dirty && !confirm('Bỏ thay đổi chưa lưu?')) return; dirty = false; $('guide-editor').hidden = true;});
   $('guide-add-detail').addEventListener('click', () => {addDetail(); dirty = true;});
   $('guide-editor').addEventListener('input', () => {dirty = true;});
@@ -38,7 +39,7 @@
       const r = await api('/api/guides?slug=' + encodeURIComponent(slug), {guide, revision, operationId: pending.operationId}); pending = null; current = r.guide; revision = r.revision; render(current); dirty = false; $('guide-message').textContent = 'Đã lưu hướng dẫn.';
     } catch(e) {$('guide-message').textContent = e.message;} finally {busy = false; for(const el of $('guide-form').querySelectorAll('input,textarea,button')) el.disabled = false;}
   });
-  window.addEventListener('account-change', e => {if(!e.detail.authenticated) $('guide-editor').hidden = true;});
+  window.addEventListener('account-change', e => {if(!e.detail.authenticated) $('guide-editor').hidden = true;else $('guide-lock').hidden = true;});
   window.addEventListener('beforeunload', e => {if(dirty) {e.preventDefault(); e.returnValue = '';}});
   load().catch(() => {$('guide-message').textContent = 'Không tải được bản cập nhật. Đang hiển thị bản hướng dẫn gốc.';});
 })();
