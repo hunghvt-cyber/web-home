@@ -12,6 +12,6 @@ test('QR override renders as text; editor requires owner and preserves slug on s
  w.PortalAccount={state:{authenticated:false},login:()=>{logins++;},api:async(url,b)=>{if(b){saved=b;return {guide:b.guide,revision:'next'};}return {guide,revision:'first'};}};
  w.HTMLElement.prototype.scrollIntoView=()=>{};w.confirm=()=>true;
  w.eval(readFileSync('public/guides.js','utf8'));await flush();assert.equal($('guide-title').textContent,guide.title);assert.equal($('guide-title').children.length,0);
- $('guide-edit').click();assert.equal(logins,1);assert.equal($('guide-editor').hidden,true);
+ $('guide-edit').click();assert.equal(logins,0);assert.equal($('guide-lock').hidden,false);assert.equal($('guide-editor').hidden,true);
  w.PortalAccount.state.authenticated=true;$('guide-edit').click();assert.equal($('guide-editor').hidden,false);$('edit-title').value='Bếp mới';$('guide-form').dispatchEvent(new w.Event('submit',{cancelable:true}));await flush();assert.equal(saved.guide.slug,original.slug);assert.equal(saved.revision,'first');assert.equal($('guide-title').textContent,'Bếp mới');dom.window.close();
 });
