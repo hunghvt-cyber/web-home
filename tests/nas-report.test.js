@@ -79,16 +79,23 @@ test('cleanup failure cannot undo a committed report; corrupt current falls back
 });
 function response(){return {headers:{},setHeader(k,v){this.headers[k]=v;},status(n){this.code=n;return this;},json(v){this.data=v;return this;}};}
 const env={NAS_REPORT_GAS_URL:'https://script.google.com/macros/s/'+'x'.repeat(30)+'/exec'};
-test('public API follows only the ContentService host and preserves source time',async()=>{
+test('private API follows only the ContentService host, preserves source time and disables caching',async()=>{
  const payload=JSON.stringify(snapshot());let calls=0;
- const handler=createNasReportHandler({env,request:async(url,options)=>{
+ const handler=createNasReportHandler({env,authorize:async()=>{},request:async(url,options)=>{
   calls++;if(calls===1){assert.equal(new URL(url).search,'?source=nas');assert.equal(options.redirect,'manual');return new Response(null,{status:302,headers:{location:'https://script.googleusercontent.com/synthetic'}});}
   assert.equal(options.redirect,'error');return Response.json({ok:true,service:'nas-drive-reports-v1',payload,sha256:hash(payload),received_at:new Date().toISOString()});
- }});const res=response();await handler({method:'GET'},res);assert.equal(res.code,200);assert.equal(res.data.updated_at,JSON.parse(payload).updated_at);assert.match(res.headers['Cache-Control'],/s-maxage=60/);assert.equal(calls,2);
+ }});const res=response();await handler({method:'GET'},res);assert.equal(res.code,200);assert.equal(res.data.updated_at,JSON.parse(payload).updated_at);assert.equal(res.headers['Cache-Control'],'private, no-store');assert.equal(calls,2);
 });
 test('public API rejects unconfigured URL, foreign redirect, corrupt body and extra fields',async()=>{
  for(const request of [async()=>new Response(null,{status:302,headers:{location:'https://example.com'}}),async()=>Response.json({ok:true,service:'nas-drive-reports-v1',payload:'{}',sha256:'wrong'}),async()=>{const payload=JSON.stringify({...snapshot(),private_path:'private'});return Response.json({ok:true,service:'nas-drive-reports-v1',payload,sha256:hash(payload)});}]){
-  const res=response();await createNasReportHandler({env,request})({method:'GET'},res);assert.equal(res.code,502);assert.equal(res.headers['Cache-Control'],'no-store');assert.equal(JSON.stringify(res.data).includes('private'),false);
+  const res=response();await createNasReportHandler({env,authorize:async()=>{},request})({method:'GET'},res);assert.equal(res.code,502);assert.equal(res.headers['Cache-Control'],'private, no-store');assert.equal(JSON.stringify(res.data).includes('private'),false);
  }
- const res=response();await createNasReportHandler({env:{}})({method:'GET'},res);assert.equal(res.code,503);
+ const res=response();await createNasReportHandler({env:{},authorize:async()=>{}})({method:'GET'},res);assert.equal(res.code,503);
+});
+test('NAS report API requires Homepage owner session before contacting GAS',async()=>{
+ let upstreamCalls=0;const denied=response();
+ await createNasReportHandler({env,authorize:async()=>{const e=Error('login required');e.status=401;throw e;},request:async()=>{upstreamCalls++;throw Error('must not be called');}})({method:'GET'},denied);
+ assert.equal(denied.code,401);assert.equal(denied.data.code,'AUTH_REQUIRED');assert.equal(denied.headers['Cache-Control'],'private, no-store');assert.equal(upstreamCalls,0);
+ const failed=response();await createNasReportHandler({env,authorize:async()=>{throw Error('session backend unavailable');}})({method:'GET'},failed);
+ assert.equal(failed.code,503);assert.equal(failed.data.code,'AUTH_UNAVAILABLE');assert.equal(failed.headers['Cache-Control'],'private, no-store');
 });

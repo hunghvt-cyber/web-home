@@ -1,13 +1,17 @@
 const labels={ok:'Hoạt động',pass:'Đạt',warn:'Cần kiểm tra',fail:'Có lỗi',unknown:'Chưa xác minh'};
+const privateReport=document.getElementById('nas-report-lock');
+let reportAuthenticated=!privateReport;
 const time=value=>{if(!value)return null;const d=new Date(value);return Number.isFinite(d.getTime())?d.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):null};
 const bytesGiB=value=>typeof value==='number'&&Number.isSafeInteger(value)&&value>=0?(value/1024**3).toFixed(1)+' GiB':null;
 const percent=value=>typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=100?value.toFixed(1)+'%':null;
 const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value};
 const display=(id,value,stale,hasTimestamp)=>put(id,stale?'Dữ liệu cũ':(hasTimestamp?(value||'Chưa có dữ liệu'):'Chưa có dữ liệu'));
 async function refresh(){
+  if(privateReport&&!reportAuthenticated)return;
   const stamp=document.getElementById('updated');
   try{
     const response=await fetch(window.PORTAL_STATUS_URL||'/status.json',{cache:'no-store',signal:AbortSignal.timeout(15000)});
+    if(response.status===401&&privateReport){setReportAccess(false);window.dispatchEvent(new Event('focus'));throw new Error('AUTH_REQUIRED');}
     if(!response.ok)throw new Error('HTTP');
     const data=await response.json();
     if(data.schema!==1)throw new Error('schema');
@@ -62,8 +66,22 @@ async function refresh(){
     for(const id of ['health-root-used','health-root-free','health-vol1-used','health-vol1-free','health-ram','health-swap-usage','health-swap-percent'])put(id,'Chưa có dữ liệu mới');
   }
 }
+function setReportAccess(authenticated){
+  if(!privateReport)return;
+  reportAuthenticated=authenticated===true;
+  privateReport.hidden=reportAuthenticated;
+  document.getElementById('nas-report-workspace').hidden=!reportAuthenticated;
+  if(!reportAuthenticated){
+    for(const id of ['updated','cam1','cam2','nas','maintenance','retention','maintenance-time','retention-time','health-updated','health-root-used','health-root-free','health-vol1-used','health-vol1-free','health-ram','health-swap-usage','health-swap-percent']){
+      const el=document.getElementById(id);if(el)el.textContent='Chưa có dữ liệu';
+    }
+  }else refresh();
+}
+if(privateReport){
+  window.addEventListener('account-change',event=>setReportAccess(event.detail?.authenticated===true));
+  if(window.PortalAccount?.state?.authenticated)setReportAccess(true);
+}else refresh();
 document.getElementById('nas-report-refresh')?.addEventListener('click',refresh);
-refresh();
 setInterval(refresh,300000);
 
 

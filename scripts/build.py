@@ -76,10 +76,12 @@ home_body = (
 write('index.html', page(site['title'], home_body))
 
 nas_report_body = (
-    '<header><a href="/">← Trang chủ</a><span class="badge">BÁO CÁO GẦN NHẤT</span><h1>Camera & sức khỏe NAS</h1><p>Dữ liệu từ báo cáo NAS gần nhất. Đây không phải giám sát trực tiếp.</p></header>'
-    + '<section><div class="bar"><h2>Camera và dung lượng</h2></div><div class="body">'+rows+'<h3 class="maintenance-heading">Bảo trì và dọn video</h3>'+maintenance+'<p id="updated" class="muted">Đang kết nối nguồn trạng thái…</p><button id="nas-report-refresh" type="button">Làm mới báo cáo</button><noscript>Trạng thái cần JavaScript.</noscript></div></section>'
-    + '<section class="nas-health"><div class="bar"><h2>Đánh giá sức khỏe NAS</h2></div><div class="body"><p id="health-updated" class="muted">Chưa có dữ liệu</p><div class="health-grid">'+''.join(health_cards)+'</div></div></section>'
-    + '<script src="/config.js" defer></script><script src="/status.js" defer></script>'
+    '<div id="nas-report-page"><header class="nas-report-hero"><a class="nas-report-back" href="/">← Homepage</a><span class="badge">BÁO CÁO NAS</span><h1>Camera & sức khỏe NAS</h1><p>Tình trạng mới nhất từ NAS. Nhật ký chi tiết vẫn được lưu an toàn trên NAS.</p></header>'
+    + ACCOUNT
+    + '<section id="nas-report-lock" class="report-lock" aria-labelledby="nas-report-lock-title"><div class="report-lock-icon" aria-hidden="true">🔒</div><span class="badge">KHU VỰC RIÊNG TƯ</span><h2 id="nas-report-lock-title">Báo cáo đang khóa</h2><p>Đăng nhập bằng mật khẩu Homepage để xem tình trạng camera, dung lượng và các lượt bảo trì gần nhất.</p><form id="nas-report-login"><label for="nas-report-password">Mật khẩu Homepage</label><input id="nas-report-password" type="password" autocomplete="current-password" maxlength="256" required><button id="nas-report-login-submit" type="submit">Mở khóa báo cáo</button><p id="nas-report-login-message" role="status" aria-live="polite"></p></form><p class="muted">Dùng chung phiên đăng nhập với Homepage và Notes.</p></section>'
+    + '<div id="nas-report-workspace" hidden><section class="nas-report-section"><div class="bar"><h2>📹 Camera & dung lượng</h2></div><div class="body">'+rows+'<h3 class="maintenance-heading">Bảo trì và dọn video</h3>'+maintenance+'<p id="updated" class="muted">Đang kết nối nguồn trạng thái…</p><button id="nas-report-refresh" type="button">Làm mới báo cáo</button><noscript>Trạng thái cần JavaScript.</noscript></div></section>'
+    + '<section class="nas-health nas-report-section"><div class="bar"><h2>⌁ Sức khỏe hệ thống</h2></div><div class="body"><p id="health-updated" class="muted">Chưa có dữ liệu</p><div class="health-grid">'+''.join(health_cards)+'</div></div></section></div></div>'
+    + '<script src="/account.js" defer></script><script src="/nas-report.js" defer></script><script src="/config.js" defer></script><script src="/status.js" defer></script>'
 )
 write('bao-cao-nas/index.html', page('Báo cáo NAS', nas_report_body))
 

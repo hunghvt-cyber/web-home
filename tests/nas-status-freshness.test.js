@@ -44,4 +44,14 @@ test('a valid GAS response taking six seconds still renders successfully',async(
  assert.equal(w.document.getElementById('cam1').textContent,'Hoạt động');
  dom.window.close();
 });
+test('private NAS report does not fetch while locked and clears rendered data when locked again',async()=>{
+ const dom=new JSDOM('<section id="nas-report-lock"></section><div id="nas-report-workspace" hidden></div>'+ids.map(x=>`<span id="${x}">old</span>`).join(''),{runScripts:'outside-only'}),w=dom.window;
+ w.AbortSignal=AbortSignal;w.setInterval=()=>{};let calls=0;
+ w.PortalAccount={state:{authenticated:false}};
+ w.fetch=async()=>{calls++;return {ok:true,status:200,json:async()=>({schema:1,updated_at:new Date().toISOString(),cam1:{state:'ok'},cam2:{state:'ok'},nas:{state:'ok'},health:{},maintenance:{state:'pass',measured_at:new Date().toISOString()},retention:{state:'pass',measured_at:new Date().toISOString()}})};};
+ w.eval(readFileSync('public/status.js','utf8'));await new Promise(r=>setImmediate(r));assert.equal(calls,0);assert.equal(w.document.getElementById('nas-report-lock').hidden,false);
+ w.dispatchEvent(new w.CustomEvent('account-change',{detail:{authenticated:true}}));for(let i=0;i<5;i++)await new Promise(r=>setImmediate(r));assert.equal(calls,1);assert.equal(w.document.getElementById('nas-report-workspace').hidden,false);assert.equal(w.document.getElementById('cam1').textContent,'Hoạt động');
+ w.dispatchEvent(new w.CustomEvent('account-change',{detail:{authenticated:false}}));assert.equal(w.document.getElementById('nas-report-workspace').hidden,true);assert.equal(w.document.getElementById('cam1').textContent,'Chưa có dữ liệu');
+ dom.window.close();
+});
 
