@@ -13,9 +13,11 @@ test('web terminal page is removed and its former API returns 410',async()=>{
  assert.match(res.value.error,/ngừng hoạt động/);
 });
 
-test('homepage retains reports and Gemini shortcut without a NAS terminal shortcut',()=>{
+test('homepage retains Drive reports and Gemini shortcut without retired shortcuts or Photos panel',()=>{
  const html=readFileSync('dist/index.html','utf8');
- for(const phrase of ['href="/bao-cao-nas/"','Báo cáo NAS','Google Drive → Koofr · Backup gần nhất','Google Photos → Koofr'])assert.ok(html.includes(phrase));
+ for(const phrase of ['href="/bao-cao-nas/"','Báo cáo NAS','Google Drive → Koofr · Backup gần nhất'])assert.ok(html.includes(phrase));
  assert.ok(html.includes('href="/gemini/"'));
  assert.ok(!html.includes('/nas/terminal/'));
+ assert.ok(!html.includes('Google Photos → Koofr'));
+ assert.ok(!html.includes('/backfill-progress.js'));
 });
